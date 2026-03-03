@@ -53,7 +53,7 @@ inset 0 0 40px rgba(255,255,255,0.05);
 position:relative;
 }
 
-/* Countdown */
+/* Countdown Screen */
 .screen{
 width:100%;
 background:#050a14;
@@ -61,23 +61,20 @@ border-radius:20px;
 display:flex;
 justify-content:center;
 align-items:center;
-font-size:calc(39px * var(--clockSize));
+font-size:calc(40px * var(--clockSize));
 color:var(--neon);
 padding:25px;
 letter-spacing:3px;
 box-shadow:inset 0 0 20px var(--neon);
 }
 
-/* 🔵 Blinking Colon */
 .blink{
 animation:blink 1s steps(1) infinite;
 color:#00aaff;
 }
-@keyframes blink{
-50%{opacity:0;}
-}
+@keyframes blink{50%{opacity:0;}}
 
-/* Period Area */
+/* Period Circle */
 .period-area{
 position:relative;
 width:calc(300px * var(--clockSize));
@@ -114,53 +111,71 @@ text-shadow:0 0 40px var(--neon);
 z-index:2;
 }
 
+/* Analog Clock */
+.analog-clock{
+position:absolute;
+width:70%;
+height:70%;
+display:none;
+justify-content:center;
+align-items:center;
+z-index:1;
+}
+
+.dial{
+width:100%;
+height:100%;
+border-radius:50%;
+background:#000;
+position:relative;
+box-shadow:0 0 20px var(--neon) inset;
+}
+
+.hand{
+position:absolute;
+bottom:50%;
+left:50%;
+transform-origin:bottom;
+transform:translateX(-50%);
+}
+
+.hour{width:6px;height:35%;background:white;border-radius:6px;}
+.minute{width:4px;height:45%;background:white;border-radius:6px;}
+.second{width:2px;height:48%;background:red;}
+
+.center-dot{
+width:12px;height:12px;background:white;border-radius:50%;
+position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+}
+
 /* Settings */
 .settings-btn{
-position:absolute;
-top:20px;
-right:25px;
-font-size:26px;
-color:var(--neon);
-cursor:pointer;
+position:absolute;top:20px;right:25px;
+font-size:26px;color:var(--neon);cursor:pointer;
 }
 
 .settings-panel{
-position:fixed;
-top:0;
-right:-100%;
-width:100%;
-height:100%;
+position:fixed;top:0;right:-100%;
+width:100%;height:100%;
 background:var(--dark);
-padding:25px;
-transition:0.4s;
-overflow:auto;
-z-index:20;
+padding:25px;transition:0.4s;
+overflow:auto;z-index:20;
 }
 .settings-panel.active{right:0;}
 
-.settings-panel h3{
-color:var(--neon);
-text-align:center;
-}
+.settings-panel h3{color:var(--neon);text-align:center;}
 
 .settings-panel input,
 .settings-panel select{
-width:100%;
-margin-bottom:10px;
-padding:10px;
-background:#111;
-color:white;
+width:100%;margin-bottom:10px;padding:10px;
+background:#111;color:white;
 border:1px solid var(--neon);
 }
 
 button{
-width:100%;
-margin-top:10px;
-padding:12px;
+width:100%;margin-top:10px;padding:12px;
 background:var(--neon);
-color:black;
-font-weight:bold;
-border:none;
+color:black;font-weight:bold;border:none;
 }
 </style>
 </head>
@@ -177,7 +192,18 @@ border:none;
 <circle class="bg" cx="150" cy="150" r="120"/>
 <circle class="progress" cx="150" cy="150" r="120" id="progressCircle"/>
 </svg>
+
 <div class="period-number" id="periodNumber"></div>
+
+<div class="analog-clock" id="analogClock">
+<div class="dial">
+<div class="hand hour" id="hourHand"></div>
+<div class="hand minute" id="minuteHand"></div>
+<div class="hand second" id="secondHand"></div>
+<div class="center-dot"></div>
+</div>
+</div>
+
 </div>
 </div>
 
@@ -218,7 +244,19 @@ border:none;
 /* PASSWORD */
 let PASSWORD="1234";
 
-/* Colon Formatter */
+/* Analog */
+let analog=document.getElementById("analogClock");
+let hourHand=document.getElementById("hourHand");
+let minuteHand=document.getElementById("minuteHand");
+let secondHand=document.getElementById("secondHand");
+
+/* Circle */
+let circle=document.getElementById("progressCircle");
+let radius=120;
+let circumference=2*Math.PI*radius;
+circle.style.strokeDasharray=circumference;
+
+/* Colon */
 function formatWithBlink(text){
 return text.replace(/:/g,'<span class="blink">:</span>');
 }
@@ -253,18 +291,10 @@ let friday=JSON.parse(localStorage.getItem("friday"))||defaultFriday;
 let editMode="normal";
 let lastPeriod=null;
 
-let circle=document.getElementById("progressCircle");
-let radius=120;
-let circumference=2*Math.PI*radius;
-circle.style.strokeDasharray=circumference;
-
 /* Theme */
 function changeTheme(color){
-if(color==="red"){
-document.documentElement.style.setProperty('--neon','#ff003c');
-}else{
-document.documentElement.style.setProperty('--neon','#00eaff');
-}
+document.documentElement.style.setProperty('--neon',
+color==="red"?"#ff003c":"#00eaff");
 localStorage.setItem("theme",color);
 }
 changeTheme(localStorage.getItem("theme")||"blue");
@@ -288,14 +318,13 @@ function closeSettings(){
 document.getElementById("settingsPanel").classList.remove("active");
 }
 
-/* Render Schedule Inputs */
 function renderInputs(){
 let data=(editMode==="normal")?normal:friday;
 let html="";
 data.forEach((p,i)=>{
 html+=`<label>${p.n}</label>
-<input value="${p.start}" onchange="${editMode}[${i}].start=this.value">
-<input value="${p.end}" onchange="${editMode}[${i}].end=this.value">`;
+<input value="${p.start}" onchange="(editMode==='normal'?normal:friday)[${i}].start=this.value">
+<input value="${p.end}" onchange="(editMode==='normal'?normal:friday)[${i}].end=this.value">`;
 });
 document.getElementById("inputsArea").innerHTML=html;
 }
@@ -312,7 +341,7 @@ localStorage.removeItem("friday");
 location.reload();
 }
 
-/* Clock Logic */
+/* Time Convert */
 function convertToSeconds(t){
 let [time, mod]=t.split(/(AM|PM)/);
 let [h,m]=time.split(":").map(Number);
@@ -321,6 +350,17 @@ if(mod==="AM"&&h===12)h=0;
 return (h*60+m)*60;
 }
 
+/* Analog Update */
+function updateAnalogClock(now){
+let h=now.getHours()%12;
+let m=now.getMinutes();
+let s=now.getSeconds();
+hourHand.style.transform=`translateX(-50%) rotate(${h*30+m*0.5}deg)`;
+minuteHand.style.transform=`translateX(-50%) rotate(${m*6}deg)`;
+secondHand.style.transform=`translateX(-50%) rotate(${s*6}deg)`;
+}
+
+/* Main Update */
 function update(){
 let now=new Date();
 let day=now.getDay();
@@ -328,13 +368,15 @@ let schedule=(day===5)?friday:normal;
 let current=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
 let found=false;
 
-if(day===0){showClock(now);return;}
+if(day===0){analog.style.display="flex";updateAnalogClock(now);return;}
 
 for(let p of schedule){
 let start=convertToSeconds(p.start);
 let end=convertToSeconds(p.end);
 
 if(current>=start&&current<end){
+
+analog.style.display="none";
 
 if(lastPeriod!==p.n){
 document.getElementById("alarmSound").play();
@@ -354,6 +396,7 @@ if(sec<10)sec="0"+sec;
 
 document.getElementById("display").innerHTML=formatWithBlink(min+":"+sec);
 document.getElementById("periodNumber").innerText=p.n==="BREAK"?"B":p.n;
+
 found=true;
 break;
 }
@@ -362,17 +405,16 @@ break;
 if(!found){
 circle.style.strokeDashoffset=circumference;
 document.getElementById("periodNumber").innerText="";
-showClock(now);
-lastPeriod=null;
-}
-}
+analog.style.display="flex";
+updateAnalogClock(now);
 
-function showClock(now){
 let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
 if(h<10)h="0"+h;
 if(m<10)m="0"+m;
 if(s<10)s="0"+s;
 document.getElementById("display").innerHTML=formatWithBlink(h+":"+m+":"+s);
+lastPeriod=null;
+}
 }
 
 setInterval(update,1000);
