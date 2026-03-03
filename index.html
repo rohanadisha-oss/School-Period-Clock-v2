@@ -61,11 +61,20 @@ border-radius:20px;
 display:flex;
 justify-content:center;
 align-items:center;
-font-size:calc(40px * var(--clockSize));
+font-size:calc(39px * var(--clockSize));
 color:var(--neon);
 padding:25px;
 letter-spacing:3px;
 box-shadow:inset 0 0 20px var(--neon);
+}
+
+/* 🔵 Blinking Colon */
+.blink{
+animation:blink 1s steps(1) infinite;
+color:#00aaff;
+}
+@keyframes blink{
+50%{opacity:0;}
 }
 
 /* Period Area */
@@ -161,7 +170,7 @@ border:none;
 <div class="main">
 <div class="settings-btn" onclick="checkPassword()">⚙</div>
 
-<div class="screen" id="display">--:--:--</div>
+<div class="screen" id="display">--<span class="blink">:</span>--<span class="blink">:</span>--</div>
 
 <div class="period-area">
 <svg viewBox="0 0 300 300">
@@ -208,6 +217,11 @@ border:none;
 
 /* PASSWORD */
 let PASSWORD="1234";
+
+/* Colon Formatter */
+function formatWithBlink(text){
+return text.replace(/:/g,'<span class="blink">:</span>');
+}
 
 /* Default Schedules */
 const defaultNormal=[
@@ -338,7 +352,7 @@ let sec=remain%60;
 if(min<10)min="0"+min;
 if(sec<10)sec="0"+sec;
 
-document.getElementById("display").innerText=min+":"+sec;
+document.getElementById("display").innerHTML=formatWithBlink(min+":"+sec);
 document.getElementById("periodNumber").innerText=p.n==="BREAK"?"B":p.n;
 found=true;
 break;
@@ -358,7 +372,7 @@ let h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
 if(h<10)h="0"+h;
 if(m<10)m="0"+m;
 if(s<10)s="0"+s;
-document.getElementById("display").innerText=h+":"+m+":"+s;
+document.getElementById("display").innerHTML=formatWithBlink(h+":"+m+":"+s);
 }
 
 setInterval(update,1000);
